@@ -1,6 +1,9 @@
 # macOS
 .DS_Store
 
+# MARS simulator binary
+Mars4_5.jar
+
 # Python
 __pycache__/
 *.py[cod]
