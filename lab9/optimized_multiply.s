@@ -123,12 +123,76 @@ ms_loop:
     # ------------------------------------------------------------
     # (你的代码写在这里)
     # ------------------------------------------------------------
+    
+    # extract the least significant bit of LO
+    andi $t3, $t1, 1
+    # $t3 = LO (element-wise &) 0x00000001
+    # $t3 = LO[0].
+    
+    beq $t3, $zero, skip_add
+    # if LO[0] = 0 -> skip the addition
+    # if LO[0] = 1 -> add multiplicand to HI
+    
+    move $t4, $t0
+    # save the original HI before addition.
+    # this value is needed to detect unsigned carry-out
+    
+    addu $t0, $t0, $a0
+    # HI = HI + multiplicand
+    # addu performs 32-bit addition without overflow exception,
+    # but any carry beyond bit 31 is discarded from HI.
+    # therefore, we must detect it separately.
+    
+    # detect carry-out
+    sltu $t5, $t0, $t4
+    # sltu = set on less than unsigned.
+    # if new HI < original HI:
+    # an unsigned carry-out occurred,
+    # then we set carry to 1.
+    # otherwise, no carry-out occurred -> set carry = 0.
 
     # TODO 2: 把 (carry : HI : LO) 整体逻辑右移 1 位
     #         提示: HI 的最低位要去 LO 的最高位; srl 而不是 sra
     # ------------------------------------------------------------
     # (你的代码写在这里)
     # ------------------------------------------------------------
+    
+skip_add:
+
+    # extract HI[0]
+    andi $t3, $t0, 1
+    # extract the least significant bit of HI.
+    # $t3 will become the MSB of LO.
+    
+    sll $t3, $t3, 31
+    # shift HI[0] left by 31 positions.
+    # The extracted bit is now positioned at LO[31].
+    
+    srl $t1, $t1, 1
+    # shift LO right by one bit: LO = LO >> 1
+    # since we shift right logically, now a zero is inserted into LO[31]
+    
+    or $t1, $t1, $t3
+    # combine shifted LO with the extracted HI bit.
+    # now LO[31] = Old HI[0], LO[30 ~ 0] = Old LO[31 ~ 1]
+    
+    srl $t0, $t0, 1
+    # shift HI right by one bit, logically: HI = HI >> 1
+    # a new zero is inserted into HI[31]
+    
+    sll $t3, $t5, 31
+    # move carry bit to bit position 31.
+    # if carry = 1 -> $t3 = 0x1000_0000_0000_0000_0000_0000_0000_0000 = $t3 = 0x8000_0000
+    # if carry = 0 -> $t3 = 0x0000_0000
+    
+    or $t0, $t0, $t3
+    # insert carry into HI[31]
+    # this is exactly the same trick as we did before.
+    # now New HI[31] = Old Carry
+    # New HI[30 ~ 0] = Old HI[31 ~ 1]
+    
+    li $t5, 0
+    # clear carry after the right shift.
 
     addi $t2,$t2,-1
     bne  $t2,$zero,ms_loop
@@ -137,4 +201,11 @@ ms_loop:
     # ------------------------------------------------------------
     # (你的代码写在这里)
     # ------------------------------------------------------------
+    
+    move $v0, $t1
+    # return LO (lower 32 bits)
+    
+    move $v1, $t0
+    # return HI (upper 32 bits)
+    
     jr   $ra

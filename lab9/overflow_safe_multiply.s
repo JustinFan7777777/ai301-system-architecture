@@ -94,11 +94,65 @@ mulCheck:
     # ------------------------------------------------------------
     # (你的检查代码写在这里)
     # ------------------------------------------------------------
+    
+    # determine the sign of LO
+    bgez $t1, check_positive
+    # bgez = branch if greater than or equal to zero
+    # if LO >= 0:
+    # jump to check_positive
+    # if LO < 0:
+    # continue to check the negative case
+    
+    # check the negative case (LO < 0):
+    li $t2, -1
+    # for a valid negative 32-bit product,
+    # HI must equal 0xFFFFFFFF = -1 (signed number),
+    # which is the sign extension of a negative 32-bit integer.
+    
+    bne $t0, $t2, ovf
+    # bne = branch if not equal
+    # if HI != -1:
+    # the upper 32 bits are not a valid sign extension,
+    # therefore the overflow occurs.
+    # if HI == -1:
+    # the product fits in signed 32 bits.
+    
+    j safe
+    # negative case passes the overflow check,
+    # so we jump to the safe return block.
+    
+# now check the non-negative case (LO >= 0)
+check_positive:
+    
+    bne $t0, $zero, ovf
+    # for a valid non-negative 32-bit product,
+    # HI must equal 0x00000000 = 0
+    # if HI != 0,
+    # the upper 32 bits are not a valid sign extension,
+    # so overflow occurs.
+    # if HI == 0:
+    # the product fits in signed 32 bits.
+    
+# no overflow:
+safe:
 
-    li    $v1,0              # safe
-    move  $v0,$t1             # return LO
-    jr    $ra
+    li $v1, 0
+    # set overflow flag to 0 (no overflow)
+    
+    move $v0, $t1
+    # return LO as the 32-bit multiplication result
+    
+    jr $ra
+    # return to the caller
+    
+# overflow:
 ovf:
-    li    $v1,1
-    move  $v0,$t1
-    jr    $ra
+
+    li $v1, 1
+    # set overflow flag to 1 (overflow detected)
+    
+    move $v0, $t1
+    # LO alone does not represent the full product, we still return it.
+    
+    jr $ra
+    # return to the caller

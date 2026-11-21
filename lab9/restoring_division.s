@@ -158,6 +158,37 @@ d_loop:
     # ------------------------------------------------------------
     # (你的代码写在这里)
     # ------------------------------------------------------------
+    
+    srl $t5, $t1, 31
+    # extract the most significant bit of R_hi
+    # now the original R_hi[31] bcomes the carry bit.
+    # carry = R_hi[31]
+    # this preserves the 33rd bit during the left shift.
+    
+    srl $t3, $t0, 31
+    # extract the most significant bit of R_lo
+    # extract R_lo[31]
+    # this bit must be inserted into R_hi[0]
+    
+    sll $t1, $t1, 1
+    # R_hi = R_hi << 1
+    # original R_hi[31] is preserved in carry.
+    # then a new zero is inserted into R_hi[0]
+    
+    or $t1, $t1, $t3
+    # new R_hi[0] = Old R_lo[31]
+    # this transfers the next dividend bit into the partial remainder.
+    
+    sll $t0, $t0, 1
+    # shift R_lo left by one bit
+    # R_lo = R_lo << 1
+    # the next dividend bit has already been transferred into R_hi.
+    
+    sll $v0, $v0, 1
+    # shift quotient left by one bit.
+    # quotient = quotient << 1
+    # the least significant bit is initially 0,
+    # and it will become 1 if subtraction succeeds.
 
     # TODO 2: 试减除数 —— 够减 (carry=1 或 R_hi >= divisor) 就 subu
     #         并置商位 1; 不够减就保持原余数, 商位为 0
@@ -166,6 +197,42 @@ d_loop:
     # ------------------------------------------------------------
     # (你的代码写在这里)
     # ------------------------------------------------------------
+    
+    bne $t5, $zero, do_subtract
+    # if carry = 1, the partial remainder is at leat 2^32,
+    # since the divisor is at most 2^32 - 1,
+    # subtraction must be possible.
+    # Therefore, jump directly to subtraction.
+    
+    sltu $t4, $t1, $a1
+    # $t4 = 1, if R_hi < divisor
+    # $t4 = 0, if R_hi >= divisor
+    
+    bne $t4, $zero, skip_subtract
+    # restore if subtraction is not possible
+    # if R_hi < divisor:
+    # 1. do not subtract.
+    # 2. keep the partial remainder unchanged.
+    # 3. quotient bit remains 0.
+    # this is equivalent to restoring the remainder after an unsuccessful trial subtraction.
+    
+do_subtract:
+
+    subu $t1, $t1, $a1
+    # R_hi = R_hi - divisor.
+    # if carry was 1 -> subtraction uses the low 32 bits.
+    # the borrow is absorbed by the original 33rd bit.
+    # then the resulting remiander fits into 32 bits.
+    
+    ori $v0, $v0, 1
+    # quotient[0] = 1
+    # this indicates that the subtraction succeeded.
+    
+    li $t5, 0
+    # the 33rd bit has been consumed by subtraction.
+    # carry must be reset before the next iteration.
+    
+skip_subtract:
 
     addi $t2,$t2,-1
     bne  $t2,$zero,d_loop
@@ -174,4 +241,9 @@ d_loop:
     # ------------------------------------------------------------
     # (你的代码写在这里)
     # ------------------------------------------------------------
+    
+    move $v1, $t1
+    # return R_hi as the final remainder.
+    # $v0 already contains the quotient.
+    
     jr   $ra
