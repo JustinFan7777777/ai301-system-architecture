@@ -14,7 +14,7 @@
 # 自测: 数组 {3.5, -1.2, 7.8, 2.0, 4.4} -> max = 7.8, avg = 3.3
 
 .data
-arr:   .float 3.5, -1.2, 7.8, 2.0, 4.4
+arr:   .float 3.5, -1.2, 7.8, 2.0, 4.9
 n:     .word  5
 maxMsg: .asciiz "max = "
 avgMsg: .asciiz "avg = "
